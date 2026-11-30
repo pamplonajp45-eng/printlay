@@ -259,6 +259,55 @@ export const PHOTO_PRESETS = [
     hole: V5_V6_HOLE,
     hasDieCutContour: true,
   },
+  // -------------------------------------------------------------------------
+  // Badminton racket / pickleball paddle freebie stickers
+  // -------------------------------------------------------------------------
+  // Sized for the spots that stay out of play and within the rules:
+  //  - USA Pickleball 2.E.5.b: decals no more than 1.0 in above the top of the
+  //    grip, or 0.5 in inside the edge guard
+  //  - BWF Law 4.3: no attached objects or protrusions (a thin flat decal is fine)
+  // Badminton handle end with grip is ~26-28 mm across (G4-G5), shaft 6.5-7 mm.
+  {
+    id: "racket-buttcap",
+    name: "Racket Butt Cap (Ø20 mm)",
+    description: "20 mm dot for the handle end: badminton butt cap or pickleball end cap",
+    wIn: mmToIn(20),
+    hIn: mmToIn(20),
+    wCm: 2.0,
+    hCm: 2.0,
+    isPolaroid: false,
+    aspectRatio: 1,
+    shape: "circle",
+  },
+  {
+    // 20 mm tall: sits inside the 1 in (25.4 mm) zone above the grip with room to spare
+    id: "paddle-throat",
+    name: "Paddle Throat (40×20 mm)",
+    description: "40 × 20 mm badge for the pickleball throat, right above the grip (rule: within 1 in of the grip)",
+    wIn: mmToIn(40),
+    hIn: mmToIn(20),
+    wCm: 4.0,
+    hCm: 2.0,
+    isPolaroid: false,
+    aspectRatio: 40 / 20,
+    shape: "rounded",
+    cornerRadiusIn: mmToIn(4),
+  },
+  {
+    // 8 mm wide: curls about 135° round a 7 mm shaft without lifting, and fits
+    // the 0.5 in (12.7 mm) band inside a pickleball edge guard
+    id: "racket-strip",
+    name: "Shaft / Edge Strip (8×60 mm)",
+    description: "8 × 60 mm pill: along a badminton shaft, or inside a pickleball paddle's edge guard",
+    wIn: mmToIn(60),
+    hIn: mmToIn(8),
+    wCm: 6.0,
+    hCm: 0.8,
+    isPolaroid: false,
+    aspectRatio: 60 / 8,
+    shape: "rounded",
+    cornerRadiusIn: mmToIn(4),
+  },
   {
     // Placeholder: App builds the real preset (outline, camera + button
     // cut-outs) from the chosen phone model, see lib/phoneSkin.js
