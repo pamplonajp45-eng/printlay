@@ -5,6 +5,7 @@ import {
   buildPhoneSkinPreset,
   findPhoneModel,
   defaultWrapMm,
+  defaultCornerGapMm,
   DEFAULT_PHONE_SKIN,
 } from "./phoneSkin";
 import { getOrientedPreset, isShapedPreset } from "./presets";
@@ -27,18 +28,32 @@ describe("phone skin geometry", () => {
     expect(b.maxY).toBeCloseTo(s.heightMm, 2);
   });
 
-  it("default wrap: side cut-outs open into notches, only the camera is a window", () => {
+  it("default wrap stops 1 mm short of the screen and keeps the buttons as closed slots", () => {
+    expect(defaultWrapMm(8.45)).toBeCloseTo(7.45, 5);
     const s = buildPhoneSkinShape(note17, { style: "full" });
-    const plain = buildPhoneSkinShape({ ...note17, edges: [] }, { style: "full" });
-    expect(s.holes.length).toBe(1);
-    expect(s.outer.length).toBeGreaterThan(plain.outer.length + 20);
+    const slots = s.holes.map(polygonBounds).filter((b) => b.maxX < s.back.x);
+    expect(slots.map((b) => +(b.minY - s.back.y).toFixed(1)).sort((a, b) => a - b)).toEqual([37.7, 65.2]);
+  });
+
+  it("full wrap: side strips carry on round the corners for the length of the corner arc", () => {
+    const iphone = findPhoneModel("iphone-13-pro"); // R = 10
+    const s = buildPhoneSkinShape(iphone, { style: "full" });
+    const ys = s.outer.filter((p) => p.x < s.back.x - 2).map((p) => p.y - s.back.y);
+    // side tail + top strip together cover the whole quarter-circle (10 * pi/2)
+    const tail = (Math.PI / 2) * 10 - (10 - defaultCornerGapMm(10)) - 0.5;
+    expect(Math.min(...ys)).toBeCloseTo(10 - tail, 1);
+    expect(Math.max(...ys)).toBeCloseTo(146.7 - 10 + tail, 1);
+    const plain = buildPhoneSkinShape(iphone, { style: "full", wrapCorners: false });
+    const py = plain.outer.filter((p) => p.x < plain.back.x - 2).map((p) => p.y - plain.back.y);
+    expect(Math.min(...py)).toBeCloseTo(10, 0);
   });
 
   it("cuts the camera window and the side holes", () => {
     const s = buildPhoneSkinShape(note17, { style: "full", wrapMm: 8 });
-    // camera + volume + power + USB-C + speaker + mic + top mic
+    // camera + volume + power + speaker + USB-C + top hole + mic and SIM tray
+    // (under 1 mm apart, so they share one opening)
     expect(s.holes.length).toBe(7);
-    const cam = polygonBounds(s.holes.find((h) => polygonBounds(h).width > 20));
+    const cam = polygonBounds(s.holes.find((h) => polygonBounds(h).width > 20 && polygonBounds(h).height > 20));
     const c = note17.cameras[0];
     expect(cam.minX).toBeCloseTo(s.back.x + c.x - 0.5, 1);
     expect(cam.width).toBeCloseTo(c.w + 1, 1);
@@ -83,6 +98,14 @@ describe("phone skin geometry", () => {
 });
 
 describe("iPhone data from Apple's dimensional drawings", () => {
+  it("button slots use the buttons' width, not the centre-line distance (half the thickness)", () => {
+    for (const m of PHONE_MODELS.filter((x) => x.cutoutSource === "drawing")) {
+      for (const e of m.edges.filter((x) => x.edge === "left" || x.edge === "right")) {
+        expect(e.h, `${m.id} ${e.label}`).toBeLessThan(m.body.t / 2 - 0.3);
+      }
+    }
+  });
+
   it("iPhone 13 Pro: plateau window sits 1.15 mm in, extends to 42.39 x 43.62 mm", () => {
     const s = buildPhoneSkinShape(findPhoneModel("iphone-13-pro"), { style: "back", clearanceMm: 0 });
     expect(s.holes.length).toBe(1);

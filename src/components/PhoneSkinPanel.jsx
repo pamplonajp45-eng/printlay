@@ -9,6 +9,7 @@ import {
   isPhoneModelEdited,
   buildPhoneSkinShape,
   defaultWrapMm,
+  defaultCornerGapMm,
 } from "../lib/phoneSkin";
 import { shapeToSvgPath } from "../lib/bleedGeometry";
 
@@ -231,13 +232,13 @@ export default function PhoneSkinPanel({ value, onChange }) {
       ? {
           label: "Apple dimensional drawing",
           notice:
-            "Camera, button and port positions come from Apple's official dimensional drawing. Corner radius is estimated, so still test-cut one on plain paper first.",
+            "Camera, button and port positions come from Apple's dimensional drawing. Corner radii and port heights are estimates. Test-cut one on plain paper first.",
         }
       : model.cutoutSource === "photo"
         ? {
-            label: "measured from official photo",
+            label: "measured from maker's photos",
             notice:
-              "Camera and buttons were measured from the maker's straight-on photo (about ±0.5 mm). Bottom and top port positions are estimates. Test-cut one on plain paper first.",
+              "Camera, buttons and ports were measured from the maker's back and edge photos. Not yet checked against a real phone, so test-cut one on plain paper first.",
           }
         : {
             label: "estimated",
@@ -311,7 +312,7 @@ export default function PhoneSkinPanel({ value, onChange }) {
             min={1}
             max={30}
             onChange={(n) => set({ wrapMm: n })}
-            title="How far the side flaps fold over the frame. Auto = thickness − 2 mm."
+            title="How far the side flaps fold over the frame. Auto = thickness − 1 mm."
           />
         </div>
         <NumField
@@ -326,11 +327,11 @@ export default function PhoneSkinPanel({ value, onChange }) {
         <div style={{ opacity: wrapOff ? 0.45 : 1, pointerEvents: wrapOff ? "none" : "auto" }}>
           <NumField
             label="Corner gap"
-            value={state.cornerGapMm ?? model.body.r}
+            value={state.cornerGapMm ?? defaultCornerGapMm(model.body.r, state)}
             min={0}
             max={40}
             onChange={(n) => set({ cornerGapMm: n })}
-            title="Where the side flaps stop before each corner (mm). Auto = corner radius."
+            title="How far from each corner the top and bottom strips start (mm). Auto = where the frame turns flat."
           />
         </div>
       </div>
@@ -342,6 +343,15 @@ export default function PhoneSkinPanel({ value, onChange }) {
         >
           <RotateCcw size={12} /> Auto wrap &amp; corners
         </button>
+      )}
+
+      {state.style === "full" && (
+        <label
+          style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 600, color: MUTED, cursor: "pointer" }}
+        >
+          <input type="checkbox" checked={state.wrapCorners} onChange={(e) => set({ wrapCorners: e.target.checked })} />
+          Wrap around the corners
+        </label>
       )}
 
       {/* Preview */}
