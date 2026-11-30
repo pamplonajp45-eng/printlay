@@ -308,7 +308,7 @@ export default function BleedCutPreview({
             <FileCode2 size={14} /> {busy === "svg" ? "Preparing…" : "Cut SVG"}
           </button>
           <button type="button" className="bcp-btn bcp-btn--ghost" onClick={() => runExport("dxf")} disabled={!!busy || !items.length}
-            title="For Silhouette Studio Basic Edition (no SVG): downloads a print PNG (true A4, 300 DPI) and a DXF cut file. Open both, place each at X 0 / Y 0, delete the blue page frame, then print & cut.">
+            title={`For Silhouette Studio Basic Edition (no SVG): downloads a print PNG (true size, 300 DPI) and a DXF cut file. In Silhouette, set the page to ${paperName(sheetSize)} ${orientation} BEFORE opening the DXF. The blue arrow must point up: if it doesn't, rotate the cut lines until it does. With the size lock on, resize them to ${+sheetSize.widthMm.toFixed(1)} × ${+sheetSize.heightMm.toFixed(1)} mm, place at X 0 / Y 0 and delete everything blue. Add the PNG at X 0 / Y 0, then print & cut.`}>
             <FileCode2 size={14} /> {busy === "dxf" ? "Preparing…" : "Studio Basic"}
           </button>
           <button type="button" className="bcp-btn bcp-btn--ghost" onClick={() => runExport("print")} disabled={!!busy || !items.length}

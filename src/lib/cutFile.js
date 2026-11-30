@@ -67,7 +67,10 @@ ${cuts}
  *
  * pageFrame: adds the page border (BLUE, layer PAGE_FRAME) so the imported
  * group is exactly the page size: place it at X 0 / Y 0, then delete the
- * blue frame before cutting.
+ * blue frame before cutting. Inside its top edge sits a "this way up" arrow
+ * with the page size: Silhouette may turn the drawing 90° (e.g. opened on a
+ * portrait page, then switched to landscape), and stretching a turned frame
+ * back onto the page squashes every cut line. The arrow shows it at a glance.
  *
  * scale: multiplies every coordinate (default 1 = real size in mm). Note that
  * Silhouette Studio fits DXF imports to its own size whatever the file says,
@@ -96,6 +99,15 @@ export function buildCutDxf({ paths, sheet = A4, pageFrame = false, scale = 1 })
   if (pageFrame) {
     const W = sheet.widthMm;
     polyline([{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }], "PAGE_FRAME", 5);
+    // "This way up": arrow at the top centre plus the size to resize the frame to,
+    // kept in the top 5 mm so it sits in the page margin
+    const cx = W / 2;
+    polyline([{ x: cx, y: 1 }, { x: cx + 2.5, y: 4.5 }, { x: cx - 2.5, y: 4.5 }], "PAGE_FRAME", 5);
+    const inch = (mm) => +(mm / 25.4).toFixed(3);
+    const label = `TOP  ${n(W)} x ${n(H)} mm (${inch(W)} x ${inch(H)} in)`;
+    // R12 TEXT: 10/20 = left end of the baseline, 40 = text height
+    out.push("0", "TEXT", "8", "PAGE_FRAME", "62", "5",
+      "10", n((cx + 4) * scale), "20", n((H - 4.5) * scale), "30", "0", "40", n(3 * scale), "1", label);
   }
   for (const poly of paths) polyline(poly, "CUT", 1);
   out.push("0", "ENDSEC", "0", "EOF");

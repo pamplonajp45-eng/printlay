@@ -81,12 +81,36 @@ describe("buildCutDxf pageFrame", () => {
   it("adds a blue A4 frame on its own layer, cut lines red", () => {
     const dxf = buildCutDxf({ paths: [[{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }]], pageFrame: true });
     const lines = dxf.split("\r\n");
-    expect(dxf.match(/\r\nPOLYLINE\r\n/g)).toHaveLength(2);
+    // frame + up arrow + cut line
+    expect(dxf.match(/\r\nPOLYLINE\r\n/g)).toHaveLength(3);
     const f = lines.indexOf("PAGE_FRAME");
     expect(lines.slice(f, f + 3)).toEqual(["PAGE_FRAME", "62", "5"]);
     const c = lines.indexOf("CUT");
     expect(lines.slice(c, c + 3)).toEqual(["CUT", "62", "1"]);
     expect(dxf).toContain("\r\n10\r\n210\r\n20\r\n0\r\n"); // bottom-right corner (Y flipped)
+  });
+
+  it("marks which way is up, with the size to resize the frame to", () => {
+    const sheet = { widthMm: 297, heightMm: 210 };
+    const dxf = buildCutDxf({ paths: [], sheet, pageFrame: true });
+    const lines = dxf.split("\r\n");
+    // arrow tip at the top centre: x 148.5, y = 210 - 1 (Y flipped)
+    expect(dxf).toContain("\r\n10\r\n148.5\r\n20\r\n209\r\n");
+    // blue label on the frame layer, inside the top margin
+    const t = lines.indexOf("TEXT");
+    expect(lines.slice(t + 1, t + 5)).toEqual(["8", "PAGE_FRAME", "62", "5"]);
+    expect(lines).toContain("TOP  297 x 210 mm (11.693 x 8.268 in)");
+    // the frame stays the outermost shape, so resizing the group still sizes the page
+    const ys = [];
+    for (let i = 0; i < lines.length - 1; i++) if (lines[i] === "20") ys.push(+lines[i + 1]);
+    expect(Math.max(...ys)).toBe(210);
+    expect(Math.min(...ys)).toBe(0);
+  });
+
+  it("is left out without pageFrame", () => {
+    const dxf = buildCutDxf({ paths: [[{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }]] });
+    expect(dxf).not.toContain("PAGE_FRAME");
+    expect(dxf).not.toContain("\r\nTEXT\r\n");
   });
 });
 
