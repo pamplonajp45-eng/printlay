@@ -282,6 +282,15 @@ export function buildV5V6Polygon(wMm = 126.492, hMm = 84.633) {
   const d2R = wMm - dipX + halfChord;
   const rightTab = wMm - sideTab;
 
+  // A dip bites `depth` down into the shoulder. Its circle sits above the
+  // shoulder; the arc runs left -> right through its lowest point (angle PI/2),
+  // spanning +/- phi where phi = 2 * atan(depth / halfChord) (half the central angle).
+  // Same arc as presets.getV5V6OutlinePath ("A R R 0 0 0").
+  const dipCenterY = shoulderY - (R - depth);
+  const phi = 2 * Math.atan2(depth, halfChord);
+  const dipArc = (cx) =>
+    sampleArc(cx, dipCenterY, R, Math.PI / 2 + phi, Math.PI / 2 - phi, 12).slice(1, -1);
+
   const pts = [];
   // Top-left origin
   pts.push({ x: 0, y: 0 });
@@ -292,11 +301,8 @@ export function buildV5V6Polygon(wMm = 126.492, hMm = 84.633) {
   pts.push({ x: sideTab, y: shoulderY });
   // Left shoulder line to dip
   pts.push({ x: d1L, y: shoulderY });
-  // First dip circular arc
-  // Circle center for dip: (dipX, shoulderY - (R - depth))
-  const dipCenterY = shoulderY - (R - depth);
-  const dipAlpha = Math.atan2(depth, halfChord) * 2;
-  pts.push(...sampleArc(dipX, dipCenterY, R, Math.PI / 2 - dipAlpha / 2, Math.PI / 2 + dipAlpha / 2, 8).slice(1));
+  // First dip
+  pts.push(...dipArc(dipX));
   pts.push({ x: d1R, y: shoulderY });
   // To center tab
   pts.push({ x: centerL, y: shoulderY });
@@ -308,9 +314,8 @@ export function buildV5V6Polygon(wMm = 126.492, hMm = 84.633) {
   // Drop to right shoulder
   pts.push({ x: centerR, y: shoulderY });
   pts.push({ x: d2L, y: shoulderY });
-  // Second dip arc
-  const dip2CenterY = shoulderY - (R - depth);
-  pts.push(...sampleArc(wMm - dipX, dip2CenterY, R, Math.PI / 2 - dipAlpha / 2, Math.PI / 2 + dipAlpha / 2, 8).slice(1));
+  // Second dip
+  pts.push(...dipArc(wMm - dipX));
   pts.push({ x: d2R, y: shoulderY });
   // To right tab
   pts.push({ x: rightTab, y: shoulderY });

@@ -3,6 +3,7 @@ import {
   offsetPath,
   buildRoundedRectPolygon,
   buildNotchPolygon,
+  buildV5V6Polygon,
   getPresetCutPolygon,
   getBleedShape,
   getFootprint,
@@ -132,5 +133,38 @@ describe("bleedGeometry unit tests", () => {
     expect(fp15.widthMm).toBe(53);
     expect(fp15.heightMm).toBe(78);
     expect(fp15.aspectRatio).toBeCloseTo(53 / 78, 4);
+  });
+
+  it("draws the V5/V6 dips as one arc biting down into the shoulder (no bow-tie)", () => {
+    const w = 126.492;
+    const pts = buildV5V6Polygon(w, 84.633);
+    const shoulderY = 4.826;
+    const depth = 2.286;
+    const halfChord = 4.318;
+    const R = (halfChord ** 2 + depth ** 2) / (2 * depth);
+    const cy = shoulderY - (R - depth);
+
+    for (const dipX of [33.782, w - 33.782]) {
+      // Every vertex of the dip, chord ends included, in order along the outline
+      const dip = pts.filter((p) => Math.abs(p.x - dipX) <= halfChord + 1e-3 && p.y >= shoulderY - 1e-3);
+      expect(dip.length).toBeGreaterThan(4);
+      expect(dip[0].x).toBeCloseTo(dipX - halfChord, 3);
+      expect(dip.at(-1).x).toBeCloseTo(dipX + halfChord, 3);
+      for (let i = 1; i < dip.length; i++) expect(dip[i].x).toBeGreaterThan(dip[i - 1].x); // left -> right
+      for (const p of dip) expect(Math.hypot(p.x - dipX, p.y - cy)).toBeCloseTo(R, 3); // on the circle
+      expect(Math.max(...dip.map((p) => p.y))).toBeCloseTo(shoulderY + depth, 2); // bites `depth` down
+    }
+
+    // Simple polygon: no two non-adjacent edges cross
+    const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        const [a, b, c, d] = [pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n]];
+        const hit = cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0;
+        expect(hit).toBe(false);
+      }
+    }
   });
 });
