@@ -123,17 +123,21 @@ function iphoneEdges(w, h, { port = 9, cameraControl = false } = {}) {
  *   ccW: Camera Control). The other number printed there (3.82, 3.9, ...) is
  *   half the thickness, i.e. the buttons' centre line.
  * - port: [start, end] of the connector opening; holes: [first, last] centre.
+ * - portOffset: the port's centre from the back face, when it is printed and
+ *   is not on the centre line (iPhone XR: 3.75 of 8.32 mm).
  */
 function appleEdges(w, d) {
   const r2 = (n) => +n.toFixed(2);
   const btn = (label, edge, [centre, half], h = d.btnW) => slot(label, edge, centre - half, r2(2 * half), h);
   const bottom = (label, a, b, h) => slot(label, "bottom", w - b, r2(b - a), h);
+  const port = bottom(d.usbc ? "USB-C" : "Lightning", d.port[0], d.port[1], d.portH || (d.usbc ? 3.4 : 3.2));
+  if (Number.isFinite(d.portOffset)) port.offset = d.portOffset;
   const edges = [
     btn("Side button", "left", d.side),
     d.action ? btn("Action button", "right", d.action) : btn("Ring/silent switch", "right", d.ring, d.ringW),
     btn("Volume up", "right", d.volUp),
     btn("Volume down", "right", d.volDown),
-    bottom(d.usbc ? "USB-C" : "Lightning", d.port[0], d.port[1], d.portH || (d.usbc ? 3.4 : 3.2)),
+    port,
     ...d.holes.map(([label, [a, b]]) => bottom(label, a - d.holeD / 2, b + d.holeD / 2, d.holeD)),
   ];
   if (d.cameraControl) edges.push(btn("Camera Control", "left", d.cameraControl, d.ccW));
@@ -408,6 +412,28 @@ export const PHONE_MODELS = [
   },
 
   // ---- Apple ----
+  {
+    // Apple's dimensional drawing (Accessory Design Guidelines, Sept 2021,
+    // section 44.23). Body is the drawing's 75.72 x 150.91 x 8.32 mm (the spec
+    // sheet rounds it to 75.7 x 150.9 x 8.3). The corner is a spline through
+    // (8.40, 0.66) and (3.51, 3.51) mm: a 12 mm radius matches it to ~0.1 mm.
+    // Camera turret, rear mic and flash are separate windows, all centred
+    // 12.28 mm from the back's left edge. The ring/silent switch is printed as
+    // 20.58 mm to its top + 5.61 mm long; the Lightning port's centre as 3.75 mm
+    // from the back. Not dimensioned, read off the artwork: the port's 2.8 mm height.
+    id: "iphone-xr",
+    brand: "Apple",
+    name: "iPhone XR",
+    bodySource: "official",
+    cutoutSource: "drawing",
+    body: { w: 75.72, h: 150.91, t: 8.32, r: 12 },
+    cameras: [lens(12.28, 12.28, 10.93), lens(12.28, 21.18, 1.5), lens(12.28, 26.29, 4)],
+    edges: appleEdges(75.72, {
+      btnW: 2.78, ringW: 2.01, side: [42.65, 8.55], ring: [23.385, 2.805], volUp: [36.09, 5.46], volDown: [49.2, 5.46],
+      port: [33.59, 42.14], portH: 2.8, portOffset: 3.75,
+      holeD: 1.45, holes: [["Mic", [14.48, 27.21]], ["Speaker", [48.52, 61.24]]],
+    }),
+  },
   {
     id: "iphone-11",
     brand: "Apple",

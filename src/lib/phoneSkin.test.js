@@ -128,6 +128,47 @@ describe("iPhone data from Apple's dimensional drawings", () => {
     expect(m.edges.find((e) => e.label === "Side button").edge).toBe("left");
   });
 
+  it("iPhone XR: drawing body, camera / mic / flash windows and an off-centre Lightning port", () => {
+    const m = findPhoneModel("iphone-xr");
+    expect(m.body).toEqual({ w: 75.72, h: 150.91, t: 8.32, r: 12 });
+
+    // Back only, no clearance: three round windows on one line 12.28 mm in
+    const back = buildPhoneSkinShape(m, { style: "back", clearanceMm: 0 });
+    expect(back.widthMm).toBeCloseTo(75.72, 2);
+    expect(back.heightMm).toBeCloseTo(150.91, 2);
+    const wins = back.holes.map(polygonBounds).sort((a, b) => a.minY - b.minY);
+    expect(wins.length).toBe(3);
+    [
+      [12.28, 10.93], // camera turret
+      [21.18, 1.5], // rear mic
+      [26.29, 4], // flash
+    ].forEach(([cy, d], i) => {
+      // lens() rounds the window's corner to 0.01 mm, so centres can be 5 microns off
+      expect((wins[i].minX + wins[i].maxX) / 2).toBeCloseTo(12.28, 1);
+      expect((wins[i].minY + wins[i].maxY) / 2).toBeCloseTo(cy, 1);
+      expect(wins[i].width).toBeCloseTo(d, 2);
+    });
+
+    const e = (label) => m.edges.find((x) => x.label === label);
+    // Side button 42.65 ± 8.55 on the screen-right = back-view left
+    expect(e("Side button")).toMatchObject({ edge: "left", from: 34.1, len: 17.1, h: 2.78 });
+    expect(e("Ring/silent switch")).toMatchObject({ edge: "right", from: 20.58, len: 5.61, h: 2.01 });
+    expect(e("Volume up")).toMatchObject({ edge: "right", from: 30.63, len: 10.92 });
+    expect(e("Volume down")).toMatchObject({ edge: "right", from: 43.74, len: 10.92 });
+    // Bottom: printed from the screen side's left, mirrored into the back view
+    expect(e("Lightning")).toMatchObject({ edge: "bottom", from: 33.58, len: 8.55, h: 2.8, offset: 3.75 });
+    expect(e("Speaker").from).toBeCloseTo(75.72 - 61.24 - 0.725, 2);
+    expect(e("Mic").len).toBeCloseTo(27.21 - 14.48 + 1.45, 2);
+
+    // Full wrap: the Lightning slot sits 3.75 mm (not 4.16) in from the back edge
+    const full = buildPhoneSkinShape(m, { style: "full", clearanceMm: 0 });
+    const usb = full.holes
+      .map(polygonBounds)
+      .find((b) => b.minY > full.back.y + 150.91 && b.width > 8 && b.width < 9);
+    expect((usb.minY + usb.maxY) / 2 - (full.back.y + 150.91)).toBeCloseTo(3.75, 2);
+    expect(usb.height).toBeCloseTo(2.8, 2);
+  });
+
   it("iPhone 17 Pro Max: the full-width plateau takes the top strip, the template starts below it", () => {
     const m = findPhoneModel("iphone-17-pro-max");
     const s = buildPhoneSkinShape(m, { style: "back", clearanceMm: 0.5 });
