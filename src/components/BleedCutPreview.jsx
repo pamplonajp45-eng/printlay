@@ -22,10 +22,12 @@ const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const PANEL_KEY = "printlay.bleedCutPanel.v1";
 const WARNINGS_KEY = "printlay.bleedCutWarnings.v1";
 
-/** Short paper name for the title: A4 / Letter / 4R / 6R, else the size in mm. */
+/** Short paper name for the title: A4 / Letter / Long / Legal / 4R / 6R, else the size in mm. */
 const PAPERS = [
   ["A4", 210, 297],
   ["Letter", 215.9, 279.4],
+  ["Long", 215.9, 330.2],
+  ["Legal", 215.9, 355.6],
   ["4R", 101.6, 152.4],
   ["6R", 152.4, 203.2],
 ];

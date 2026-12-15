@@ -49,7 +49,7 @@ export default function GuideModal({ onClose }) {
               <h4 style={{ margin: "0 0 4px", fontSize: 15, color: "#3d3856" }}>Pick Photo & Paper Presets</h4>
               <p style={{ margin: 0, fontSize: 13, color: "#7c7893" }}>
                 Select target photo print size (Polaroid Classic, Polaroid Mini, ID 2x2, Passport, Wallet 2R-6R, or Custom W×H).
-                Pick layout paper (A4, Letter, 4R, 6R, or Continuous strip).
+                Pick layout paper (A4, Short/Long bond, Legal, 4R, 6R, or Continuous strip).
               </p>
             </div>
           </div>
