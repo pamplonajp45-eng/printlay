@@ -78,13 +78,24 @@ describe("packShelves", () => {
     expect(ys[1] - ys[0]).toBeCloseTo(50 + 4 + 2);
   });
 
-  it("turns a size 90° when more fit per row", () => {
+  it("turns a size 90° only when that saves a sheet", () => {
     const wide = { w: 120, h: 80, key: "w" };
-    const { pages } = packShelves({ ...sheet, allowRotate: true, items: [wide, wide] });
+    const four = [wide, wide, wide, wide];
+    const { pages } = packShelves({ ...sheet, allowRotate: true, items: four });
+    expect(pages).toHaveLength(1);
     expect(pages[0].every((p) => p.rotated && p.w === 80 && p.h === 120)).toBe(true);
-    expect(pages[0][0].y).toBe(pages[0][1].y); // both on one row
-    const { pages: noTurn } = packShelves({ ...sheet, items: [wide, wide] });
-    expect(noTurn[0].some((p) => p.rotated)).toBe(false);
+    const { pages: noTurn } = packShelves({ ...sheet, items: four });
+    expect(noTurn).toHaveLength(2);
+    // two fit on one sheet either way: stay upright
+    const { pages: two } = packShelves({ ...sheet, allowRotate: true, items: [wide, wide] });
+    expect(two).toHaveLength(1);
+    expect(two[0].some((p) => p.rotated)).toBe(false);
+  });
+
+  it("turns a size that only fits the page turned", () => {
+    const { pages, oversize } = packShelves({ ...sheet, allowRotate: true, items: [{ w: 250, h: 100, key: "x" }] });
+    expect(pages[0][0].rotated).toBe(true);
+    expect(oversize).toEqual([]);
   });
 
   it("flags items larger than the usable area", () => {
@@ -276,5 +287,14 @@ describe("planBleedSheets on A4 landscape", async () => {
       expect(it.x + it.w).toBeLessThanOrEqual(297 - 5 + 1e-6);
       expect(it.y + it.h).toBeLessThanOrEqual(210 - 5 + 1e-6);
     }
+  });
+
+  it("combines 2 name tags and 4 ID cards on one sheet, all upright", () => {
+    const card = { ...PHOTO_PRESETS.find((p) => p.id === "custom"), id: "card", wIn: 54 / 25.4, hIn: 86 / 25.4 };
+    const presets = [v5, v5, card, card, card, card];
+    const shape = (p) => getBleedShape(p, 0.5, 0);
+    const plan = planBleedSheets({ presets, getShape: shape, settings: { gapMm: 0, marginMm: 0, allowRotate: true }, sheet: landscape });
+    expect(plan.pages.map((p) => p.map((it) => it.index))).toEqual([[0, 1, 2, 3, 4, 5]]);
+    expect(plan.pages[0].some((it) => it.rotated)).toBe(false);
   });
 });

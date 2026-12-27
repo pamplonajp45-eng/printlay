@@ -6,7 +6,7 @@ import { presetKey, hasMixedSizes, isNameTagPreset } from "./photoSizes";
  *
  * One size: the rotation-aware grid from computeLayout (identical to before).
  * Mixed sizes: shelf packing, one size per row (packShelves); a size turns 90°
- * when that fits more per row (same rotation as renderSheet uses).
+ * only when that saves a sheet, so designs combine like in the sheet preview.
  * Mixed NAME TAGS (V2-V4 / V5 / V6): a fixed grid sized for the largest tag,
  * same slots on every page (4 per A4), each tag centered in its slot.
  *

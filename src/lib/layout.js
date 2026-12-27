@@ -111,6 +111,10 @@ export function pageCounts(total, capacity) {
   }
   return pages;
 }
+
+/** packShelves tries every upright/turned combination for up to this many sizes. */
+const MAX_TURN_SIZES = 6;
+
 /**
  * Packs items of DIFFERENT sizes onto as many sheets as needed (shelf packing).
  * Items with the same `key` are kept together and each row holds one size only,
@@ -125,7 +129,8 @@ export function pageCounts(total, capacity) {
  * @param {Array<{w:number,h:number,key:string}>} opts.items
  * @param {number} [opts.rowExtra=0] - extra space under every row (e.g. labels)
  * @param {boolean} [opts.center=true] - center each row and the block of rows
- * @param {boolean} [opts.allowRotate=false] - turn a size 90° when that fits more per row
+ * @param {boolean} [opts.allowRotate=false] - turn a size 90° when that saves a sheet
+ *   (or it only fits that way); otherwise everything stays upright
  * @param {boolean} [opts.mixRows=false] - let one row hold different sizes, in photo
  *   order (row height = tallest item). For near-identical shapes such as phone
  *   skins of different models, so they share a sheet instead of a row each.
@@ -145,57 +150,73 @@ export function packShelves({ sheetW, sheetH, margin = 0, gap = 0, items, rowExt
     groups.get(it.key).push(index);
   });
 
-  // Per size: turn it 90° when that fits more per row (and still fits the page)
-  const perRow = (w) => Math.floor((usableW + gap + eps) / (w + gap));
-  const placedSize = new Map();
-  for (const [key, indices] of groups) {
-    const { w, h } = items[indices[0]];
-    const turn = allowRotate && perRow(h) > perRow(w) && w <= usableH + eps;
-    placedSize.set(key, turn ? { w: h, h: w, rotated: true } : { w, h, rotated: false });
+  // Which sizes may turn 90°. A size that only fits the page turned always turns.
+  const fits = (w, h) => w <= usableW + eps && h <= usableH + eps;
+  const forced = new Set();
+  const optional = [];
+  if (allowRotate) {
+    for (const [key, indices] of groups) {
+      const { w, h } = items[indices[0]];
+      if (!fits(h, w)) continue;
+      if (!fits(w, h)) forced.add(key);
+      else if (Math.abs(w - h) > eps) optional.push(key);
+    }
   }
 
-  // Build rows: one size per row (or mixed, in photo order), wrap when full
-  const rows = [];
-  const addTo = (row, index, size) => {
-    row.indices.push(index);
-    row.sizes.push(size);
-    row.width += gap + size.w;
-    row.height = Math.max(row.height, size.h);
-  };
-  const newRow = () => {
-    const row = { indices: [], sizes: [], width: -gap, height: 0 };
-    rows.push(row);
-    return row;
-  };
-  if (mixRows) {
-    let row = null;
-    items.forEach((it, index) => {
-      const size = placedSize.get(it.key);
-      if (!row || row.width + gap + size.w > usableW + eps) row = newRow();
-      addTo(row, index, size);
-    });
-  } else {
-    for (const [key, indices] of groups) {
-      const size = placedSize.get(key);
+  // Build rows for one choice of turned sizes, then stack them onto pages
+  const arrange = (turned) => {
+    const sizeOf = (key) => {
+      const { w, h } = items[groups.get(key)[0]];
+      return turned.has(key) ? { w: h, h: w, rotated: true } : { w, h, rotated: false };
+    };
+    const rows = [];
+    // One size per row, or mixed in photo order; wrap when full
+    const runs = mixRows ? [items.map((_, index) => index)] : [...groups.values()];
+    const sizes = new Map([...groups.keys()].map((key) => [key, sizeOf(key)]));
+    for (const run of runs) {
       let row = null;
-      for (const index of indices) {
-        if (!row || row.width + gap + size.w > usableW + eps) row = newRow();
-        addTo(row, index, size);
+      for (const index of run) {
+        const size = sizes.get(items[index].key);
+        if (!row || row.width + gap + size.w > usableW + eps) {
+          row = { indices: [], sizes: [], width: -gap, height: 0 };
+          rows.push(row);
+        }
+        row.indices.push(index);
+        row.sizes.push(size);
+        row.width += gap + size.w;
+        row.height = Math.max(row.height, size.h);
       }
     }
-  }
 
-  // Stack rows onto pages
-  const pages = [];
-  let page = null;
-  for (const row of rows) {
-    const need = row.height + rowExtra;
-    if (!page || (page.rows.length > 0 && page.height + gap + need > usableH + eps)) {
-      page = { rows: [], height: -gap };
-      pages.push(page);
+    const pages = [];
+    let page = null;
+    for (const row of rows) {
+      const need = row.height + rowExtra;
+      if (!page || (page.rows.length > 0 && page.height + gap + need > usableH + eps)) {
+        page = { rows: [], height: -gap };
+        pages.push(page);
+      }
+      page.rows.push(row);
+      page.height += gap + need;
     }
-    page.rows.push(row);
-    page.height += gap + need;
+    return pages;
+  };
+
+  // Fewest sheets wins (shortest length on a roll). Upright is tried first and
+  // kept on a tie, so the bleed sheets match the sheet preview.
+  let pages = arrange(forced);
+  const better = (a, b) =>
+    a.length < b.length ||
+    (!Number.isFinite(usableH) && a.length === b.length && a.length > 0 && a[0].height < b[0].height - eps);
+  // Every combination for a handful of sizes; with many, only the first few turn
+  const choices = 2 ** Math.min(optional.length, MAX_TURN_SIZES);
+  for (let mask = 1; mask < choices; mask++) {
+    const turned = new Set(forced);
+    optional.forEach((key, i) => {
+      if (i < MAX_TURN_SIZES && mask & (1 << i)) turned.add(key);
+    });
+    const candidate = arrange(turned);
+    if (better(candidate, pages)) pages = candidate;
   }
 
   const oversize = [];
